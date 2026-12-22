@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### ✨ Added
+
+- **`maxToasts` per scope** — `<ToastProvider scope="modal" maxToasts={1}>`
+  overrides the global limit for that scope while the provider is mounted.
+
+### 🔄 Changed
+
+- **`maxToasts` and `maxQueue` now apply to each scope separately** instead of
+  being shared by the whole app. Apps with several scopes may show more toasts
+  at once in total; apps with a single provider see no difference.
+
+### 🔧 Fixed
+
+- Toasts sent to a scope with no mounted provider took up the shared slots and
+  blocked toasts in every other scope.
+
 ### 📝 Documentation
 
 - Updated the GitHub links after the account was renamed to `mathiasalonso`.
