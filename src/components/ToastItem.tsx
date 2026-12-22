@@ -13,6 +13,7 @@ import {
     useWindowDimensions,
     type AccessibilityRole,
     type PanResponderInstance,
+    type ViewStyle,
 } from "react-native";
 
 import { warn } from "../core/validation";
@@ -37,6 +38,17 @@ const VERTICAL_OFFSET = 80;
 const DIAGONAL_HORIZONTAL_OFFSET = 80;
 const PAN_ACTIVATION_DX = 5;
 const TRANSLUCENT_ALPHA = 0.75;
+/** Presses this soon after a drag (ms) are the browser's click for that drag. */
+const PRESS_AFTER_DRAG_MS = 100;
+/** react-native-web has no native driver and warns when asked for it. */
+const USE_NATIVE_DRIVER = Platform.OS !== "web";
+
+// Stop the browser from selecting text or panning sideways while a toast is
+// being swiped. Not part of React Native's style types.
+const webSwipeStyle =
+    Platform.OS === "web"
+        ? ({ userSelect: "none", touchAction: "pan-y" } as unknown as ViewStyle)
+        : null;
 
 function withAlpha(color: string, alpha: number): string {
     const a = Math.max(0, Math.min(1, alpha));
@@ -153,6 +165,7 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
     const opacity = useRef(new Animated.Value(0)).current;
 
     const exitingRef = useRef(false);
+    const lastDragRef = useRef(0);
 
     const stateRef = useRef({
         dismissible: options.dismissible,
@@ -185,17 +198,17 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
             Animated.timing(translateX, {
                 toValue: x,
                 duration: stateRef.current.exitDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(translateY, {
                 toValue: y,
                 duration: stateRef.current.exitDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(opacity, {
                 toValue: 0,
                 duration: stateRef.current.exitDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
         ]).start(({ finished }) => {
             if (finished) {
@@ -213,12 +226,12 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
             Animated.timing(translateX, {
                 toValue: direction * stateRef.current.windowWidth,
                 duration: stateRef.current.exitDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(opacity, {
                 toValue: 0,
                 duration: stateRef.current.exitDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
         ]).start(({ finished }) => {
             if (finished) {
@@ -233,17 +246,17 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
             Animated.timing(translateX, {
                 toValue: 0,
                 duration: options.enterDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(translateY, {
                 toValue: 0,
                 duration: options.enterDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
             Animated.timing(opacity, {
                 toValue: 1,
                 duration: options.enterDuration,
-                useNativeDriver: true,
+                useNativeDriver: USE_NATIVE_DRIVER,
             }),
         ]).start(({ finished }) => {
             if (finished) stateRef.current.onShow?.();
@@ -276,6 +289,7 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
                 );
             },
             onPanResponderMove: (_evt, gestureState) => {
+                lastDragRef.current = Date.now();
                 if (exitingRef.current) return;
                 translateX.setValue(gestureState.dx);
                 const fade =
@@ -287,6 +301,7 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
                 opacity.setValue(fade);
             },
             onPanResponderRelease: (_evt, gestureState) => {
+                lastDragRef.current = Date.now();
                 if (exitingRef.current) return;
 
                 const threshold = stateRef.current.swipeThreshold;
@@ -301,11 +316,11 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
                     Animated.parallel([
                         Animated.spring(translateX, {
                             toValue: 0,
-                            useNativeDriver: true,
+                            useNativeDriver: USE_NATIVE_DRIVER,
                         }),
                         Animated.spring(opacity, {
                             toValue: 1,
-                            useNativeDriver: true,
+                            useNativeDriver: USE_NATIVE_DRIVER,
                         }),
                     ]).start();
                 }
@@ -315,11 +330,11 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
                 Animated.parallel([
                     Animated.spring(translateX, {
                         toValue: 0,
-                        useNativeDriver: true,
+                        useNativeDriver: USE_NATIVE_DRIVER,
                     }),
                     Animated.spring(opacity, {
                         toValue: 1,
-                        useNativeDriver: true,
+                        useNativeDriver: USE_NATIVE_DRIVER,
                     }),
                 ]).start();
             },
@@ -327,6 +342,7 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
     }
 
     const handlePress = (): void => {
+        if (Date.now() - lastDragRef.current < PRESS_AFTER_DRAG_MS) return;
         stateRef.current.onPress?.();
         if (stateRef.current.dismissible) {
             toastManager.dismiss(toast.id, "user");
@@ -341,10 +357,10 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
     );
 
     useEffect(() => {
-        // On Android `accessibilityLiveRegion` already announces the toast, so
-        // announcing manually would read it twice. iOS has no live region, so
-        // we announce explicitly there.
-        if (Platform.OS === "android") return;
+        // On Android and web `accessibilityLiveRegion` already announces the
+        // toast, so announcing manually would read it twice. iOS has no live
+        // region, so we announce explicitly there.
+        if (Platform.OS !== "ios") return;
 
         let cancelled = false;
         AccessibilityInfo.isScreenReaderEnabled()
@@ -386,7 +402,11 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
                 accessibilityRole={accessibilityRoleFor(options.variant)}
                 accessibilityLiveRegion={liveRegionFor(options.variant)}
                 accessibilityLabel={label}
-                style={[styles.customWrapper, animatedStyle]}
+                style={[
+                    styles.customWrapper,
+                    options.dismissible && webSwipeStyle,
+                    animatedStyle,
+                ]}
                 {...(panResponder.current?.panHandlers ?? {})}
             >
                 <Pressable onPress={handlePress}>
@@ -410,6 +430,7 @@ function ToastItemImpl(props: ToastItemProps): JSX.Element {
             style={[
                 styles.toast,
                 { backgroundColor: resolvedBackgroundColor },
+                options.dismissible && webSwipeStyle,
                 animatedStyle,
             ]}
             {...(panResponder.current?.panHandlers ?? {})}

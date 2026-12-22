@@ -483,16 +483,16 @@ Zero native code of its own — every feature sits on top of React Native core A
 
 | Feature / API            | iOS  | Android | Web (react-native-web) |
 | ------------------------ | :--: | :-----: | :--------------------: |
-| Enter / exit animation   |  ✅  |   ✅    | ⚠️ (functional, not polished) |
+| Enter / exit animation   |  ✅  |   ✅    |           ✅           |
 | Tap-to-dismiss           |  ✅  |   ✅    |           ✅           |
-| Swipe-to-dismiss         |  ✅  |   ✅    | ⚠️ (pointer edge cases) |
-| Stack reflow animation   |  ✅  |   ✅ *  |           —            |
+| Swipe-to-dismiss         |  ✅  |   ✅    |           ✅           |
+| Stack reflow animation   |  ✅  |   ✅ *  |           ✅           |
 | Dark mode auto-switch    |  ✅  |   ✅    |           ✅           |
 | Safe-area insets         |  ✅  |   ✅    |           ✅           |
 | SVG icons                |  ✅  |   ✅    |           ✅           |
 | Screen-reader announce   |  ✅  |   ✅    |           —            |
-| `accessibilityRole=alert`|  ✅  |   ✅    |           —            |
-| `accessibilityLiveRegion`|  —   |   ✅    |           —            |
+| `accessibilityRole=alert`|  ✅  |   ✅    |           ✅           |
+| `accessibilityLiveRegion`|  —   |   ✅    |    ✅ (`aria-live`)    |
 
 <sub>*Android reflow is enabled for you automatically via `UIManager.setLayoutAnimationEnabledExperimental(true)` at module load — no setup required.</sub>
 
@@ -502,7 +502,7 @@ Zero native code of its own — every feature sits on top of React Native core A
 - ✅ **EAS Build** — no pods, no Gradle plugins, no `app.config` entries.
 - ✅ **New Architecture (Fabric / TurboModules)** — compatible (no native modules of our own).
 - ✅ **Hermes / JSC** — pure JS, both engines supported.
-- ⚠️ **Web** — functional but not polished (see roadmap).
+- ✅ **Web** — works through `react-native-web`; the stack animation respects `prefers-reduced-motion`.
 
 ### What doesn't need setup
 
@@ -517,7 +517,7 @@ Zero native code of its own — every feature sits on top of React Native core A
 Out of the box, every toast sets:
 
 - `accessibilityRole="alert"` for `error` / `warning`, default role for the rest.
-- `accessibilityLiveRegion="assertive"` for `error` / `warning`, `"polite"` for the rest (Android).
+- `accessibilityLiveRegion="assertive"` for `error` / `warning`, `"polite"` for the rest (Android and web).
 - Manual `AccessibilityInfo.announceForAccessibility(...)` on mount when a screen reader is active (iOS fallback).
 - An auto-built `accessibilityLabel` combining variant + title + description. Override per toast via the `accessibilityLabel` option.
 
@@ -561,7 +561,6 @@ npx expo start -c
 
 ## 🛣 Roadmap
 
-- [ ] Web support polish
 - [ ] Optional `react-native-reanimated` + `react-native-gesture-handler` backend for ultra-smooth swipe
 
 ---

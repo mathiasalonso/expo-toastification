@@ -11,6 +11,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [3.3.0] — 2026-12-22
+
+Web support polish.
+
+### ✨ Added
+
+- **Stack animation on web** — toasts slide to their new place when another one
+  appears or leaves, as on iOS and Android. Respects `prefers-reduced-motion`.
+
+### 🔧 Fixed
+
+- Swiping a toast away with the mouse also fired `onPress`.
+- Toasts grew past their 480 px maximum width on desktop and tablets.
+- Toasts sliding in from the side made the page wider for a moment.
+- Dragging a toast on web selected its text.
+- Removed the `useNativeDriver` console warning on web.
+
+---
+
 ## [3.2.0] — 2026-12-22
 
 ### ✨ Added
