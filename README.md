@@ -328,6 +328,14 @@ toast.scope("modal").success("Saved inside the modal");
 toast.success("...", { scope: "modal" });
 ```
 
+Each scope has its own slots and queue, so a busy modal never holds back the rest of the app. `maxToasts` from `configureToasts` applies to every scope; override it for one with a prop:
+
+```tsx
+<ToastProvider scope="modal" maxToasts={1}>
+  <MyModalContent />
+</ToastProvider>
+```
+
 ### 14. `toast.custom` — options required
 
 Same semantics as `toast(...)` but `options` is mandatory. Every field inside remains optional. Useful when you want a forgotten options object to surface as a TypeScript error rather than a silent fallback to defaults.
@@ -407,8 +415,8 @@ Call `configureToasts` once at app init. Every field is optional.
 configureToasts({
   duration: 3000,
   position: "top",
-  maxToasts: 3,
-  maxQueue: 50, // toasts waiting beyond the visible ones; extras are dropped with a warning
+  maxToasts: 3, // visible at once, per scope
+  maxQueue: 50, // waiting beyond the visible ones, per scope; extras are dropped with a warning
 
   enterDuration: 300,
   exitDuration: 200,
@@ -553,7 +561,6 @@ npx expo start -c
 
 ## 🛣 Roadmap
 
-- [ ] Per-scope `maxToasts` (today it's global)
 - [ ] Web support polish
 - [ ] Optional `react-native-reanimated` + `react-native-gesture-handler` backend for ultra-smooth swipe
 

@@ -4,10 +4,13 @@ import { resolveNonNegativeNumber, warn } from "../core/validation";
 import type { ToastColorScheme, ToastEntryDirection } from "../types";
 
 export interface ToastUserConfig extends Partial<ToastGlobalConfig> {
-    /** Max number of toasts that can be displayed simultaneously. */
+    /**
+     * Max number of toasts each scope can display simultaneously. Override it
+     * for one scope with `<ToastProvider maxToasts={...} />`. Defaults to 3.
+     */
     maxToasts?: number;
     /**
-     * Max number of toasts that can wait in the queue beyond the visible ones.
+     * Max number of toasts that can wait in each scope beyond the visible ones.
      * Toasts published past this limit are dropped with a warning. Defaults to 50.
      */
     maxQueue?: number;

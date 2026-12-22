@@ -14,6 +14,8 @@ class ToastManager {
     private readonly subscribers: Set<Subscriber> = new Set();
     private readonly exitHandlers: Map<string, ExitHandler> = new Map();
     private readonly hostScopes: Map<string, number> = new Map();
+    /** Per-scope `maxToasts` overrides, set by mounted hosts. */
+    private readonly scopeLimits: Map<string, { readonly max: number }> = new Map();
 
     private queue: ToastInternal[] = [];
     private active: ToastInternal[] = [];
@@ -41,9 +43,14 @@ class ToastManager {
             options: normalizeOptions(options),
         };
 
-        if (this.active.length + this.queue.length >= this.maxToasts + this.maxQueue) {
+        const { scope } = toast.options;
+        const pending =
+            this.countInScope(this.active, scope) +
+            this.countInScope(this.queue, scope);
+
+        if (pending >= this.limitFor(scope) + this.maxQueue) {
             warn(
-                `Toast queue is full (maxQueue = ${this.maxQueue}); dropping "${toast.title}". ` +
+                `Toast queue for scope "${scope}" is full (maxQueue = ${this.maxQueue}); dropping "${toast.title}". ` +
                     `Toasts may be published faster than they are dismissed.`
             );
             return "";
@@ -97,6 +104,25 @@ class ToastManager {
         };
     }
 
+    /**
+     * Override `maxToasts` for one scope while its host is mounted. The
+     * returned cleanup restores the global limit.
+     */
+    setScopeLimit(scope: string, maxToasts: number): () => void {
+        const entry = {
+            max: resolvePositiveNumber(maxToasts, this.maxToasts, "maxToasts"),
+        };
+        this.scopeLimits.set(scope, entry);
+        this.rebalance();
+
+        return () => {
+            // Another host may have replaced the override in the meantime.
+            if (this.scopeLimits.get(scope) === entry) {
+                this.scopeLimits.delete(scope);
+            }
+        };
+    }
+
     registerExit(id: string, handler: ExitHandler): () => void {
         this.exitHandlers.set(id, handler);
         return () => {
@@ -135,6 +161,8 @@ class ToastManager {
             const next = [...this.active];
             next[activeIdx] = transform(next[activeIdx]);
             this.active = next;
+            // Moving a toast to another scope frees a slot in the old one.
+            this.fill();
             this.notify();
             return true;
         }
@@ -142,6 +170,8 @@ class ToastManager {
         const queueIdx = this.queue.findIndex((t) => t.id === id);
         if (queueIdx >= 0) {
             this.queue[queueIdx] = transform(this.queue[queueIdx]);
+            // The toast may have moved to a scope with free slots.
+            this.flush();
             return true;
         }
 
@@ -165,19 +195,87 @@ class ToastManager {
             );
         }
 
-        this.flush();
+        this.rebalance();
     }
 
-    /** Promote queued toasts into the active set. Returns true if it changed. */
-    private fill(): boolean {
-        const availableSlots: number = this.maxToasts - this.active.length;
+    private limitFor(scope: string): number {
+        return this.scopeLimits.get(scope)?.max ?? this.maxToasts;
+    }
 
-        if (availableSlots <= 0) return false;
+    private countInScope(
+        toasts: ReadonlyArray<ToastInternal>,
+        scope: string
+    ): number {
+        return toasts.filter((t) => t.options.scope === scope).length;
+    }
+
+    /**
+     * Promote queued toasts into the active set, filling each scope up to its
+     * own limit. Returns true if it changed.
+     */
+    private fill(): boolean {
         if (this.queue.length === 0) return false;
 
-        const next: ToastInternal[] = this.queue.splice(0, availableSlots);
-        this.active = [...this.active, ...next];
+        const { kept, overflow } = this.splitByLimit(
+            [...this.active, ...this.queue],
+            new Set(this.active.map((t) => t.id))
+        );
+        if (kept.length === this.active.length) return false;
+
+        this.active = kept;
+        this.queue = overflow;
         return true;
+    }
+
+    /**
+     * Apply changed limits. Toasts already on screen stay until dismissed, but
+     * active ones that no host has rendered yet go back to the queue.
+     */
+    private rebalance(): void {
+        const before = this.active;
+        const { kept, overflow } = this.splitByLimit(
+            [...this.active, ...this.queue],
+            new Set(this.exitHandlers.keys())
+        );
+        this.active = kept;
+        this.queue = overflow;
+
+        const changed =
+            kept.length !== before.length ||
+            kept.some((t, i) => t !== before[i]);
+        if (changed) this.notify();
+    }
+
+    /**
+     * Split toasts, in order, into those that fit their scope's limit and the
+     * rest. Pinned toasts are always kept and take up slots first.
+     */
+    private splitByLimit(
+        toasts: ReadonlyArray<ToastInternal>,
+        pinned: ReadonlySet<string>
+    ): { kept: ToastInternal[]; overflow: ToastInternal[] } {
+        const used = new Map<string, number>();
+        const take = (scope: string): void => {
+            used.set(scope, (used.get(scope) ?? 0) + 1);
+        };
+        toasts.forEach((t) => {
+            if (pinned.has(t.id)) take(t.options.scope);
+        });
+
+        const kept: ToastInternal[] = [];
+        const overflow: ToastInternal[] = [];
+        toasts.forEach((t) => {
+            const { scope } = t.options;
+            if (pinned.has(t.id)) {
+                kept.push(t);
+            } else if ((used.get(scope) ?? 0) < this.limitFor(scope)) {
+                take(scope);
+                kept.push(t);
+            } else {
+                overflow.push(t);
+            }
+        });
+        return { kept, overflow };
     }
 
     private flush(): void {

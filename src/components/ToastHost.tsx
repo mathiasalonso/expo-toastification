@@ -22,13 +22,21 @@ if (
 
 export interface ToastHostProps {
     scope?: string;
+    maxToasts?: number;
 }
 
 export function ToastHost(props: ToastHostProps): JSX.Element {
-    const { scope = "default" } = props;
+    const { scope = "default", maxToasts } = props;
     const insets = useSafeAreaInsets();
 
     const [toasts, setToasts] = useState<ReadonlyArray<ToastInternal>>([]);
+
+    // Declared before the subscription so the first emission already respects
+    // this host's limit.
+    useEffect(() => {
+        if (maxToasts === undefined) return;
+        return toastManager.setScopeLimit(scope, maxToasts);
+    }, [scope, maxToasts]);
 
     useEffect(() => {
         const unregisterHost = toastManager.registerHost(scope);
