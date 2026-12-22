@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+---
+
 ## [3.1.0] — 2026-07-05
 
 Stability pass: fixed dismiss/promise edge cases, hardened the queue, and
@@ -50,6 +54,18 @@ polished accessibility and visuals. No breaking changes.
 - `LayoutAnimation` no longer fires on the initial synchronous emission when a
   host subscribes.
 - `InfoIcon` has its own "i" glyph instead of reusing the success checkmark.
+
+### 📝 Documentation
+
+- README now covers the 3.1.0 options: per-toast `entryDirection` and the
+  global `maxQueue`.
+- Corrected the `toast.info` icon description ("i" glyph, not a check).
+
+### 📦 Infrastructure
+
+- Releases are now published from GitHub Actions through npm trusted publishing,
+  with provenance.
+- Added the `repository` field to `package.json`.
 
 ---
 
