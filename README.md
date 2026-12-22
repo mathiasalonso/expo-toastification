@@ -119,7 +119,7 @@ toast.success("Saved successfully");
 | `toast(title, options?)`         | `string`  | Default variant.                                                |
 | `toast.success(title, options?)` | `string`  | Green variant with check icon.                                  |
 | `toast.error(title, options?)`   | `string`  | Red variant with X icon.                                        |
-| `toast.info(title, options?)`    | `string`  | Purple variant with check icon.                                 |
+| `toast.info(title, options?)`    | `string`  | Purple variant with "i" icon.                                   |
 | `toast.warning(title, options?)` | `string`  | Amber variant with `!` icon.                                    |
 | `toast.custom(title, options)`   | `string`  | `options` is **required** — signals explicit customization.     |
 | `toast.dismiss(id)`              | `void`    | Animated dismiss of a toast by id.                              |
@@ -362,6 +362,7 @@ Every field on `ToastOptions` is optional unless noted.
 | `titleStyle`       | `ToastTextStyle`                          | variant title style             | Merged over variant + global defaults.                                      |
 | `descriptionStyle` | `ToastTextStyle`                          | variant description style       | Merged over variant + global defaults.                                      |
 | `backgroundColor`  | `string`                                  | variant background              | Hex / rgba / any RN-valid color.                                            |
+| `entryDirection`   | `ToastEntryDirection`                     | `"right"`                       | Slide-in direction for this toast. Falls back to the global config.         |
 | `enterDuration`    | `number` (ms)                             | `250`                           | Enter animation duration.                                                   |
 | `exitDuration`     | `number` (ms)                             | `200`                           | Exit animation duration.                                                    |
 | `accessibilityLabel` | `string`                                | auto from title + description   | Overrides the announcement sent to screen readers.                          |
@@ -407,6 +408,7 @@ configureToasts({
   duration: 3000,
   position: "top",
   maxToasts: 3,
+  maxQueue: 50, // toasts waiting beyond the visible ones; extras are dropped with a warning
 
   enterDuration: 300,
   exitDuration: 200,
