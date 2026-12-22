@@ -1,17 +1,49 @@
 name: Publish to npm
 
+# Every merge to main runs this. It only publishes when the version in
+# package.json has no matching git tag yet, so bump the version to release.
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
 
 permissions:
   contents: read
-  id-token: write # Required for npm trusted publishing (OIDC)
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
-  publish:
+  check:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      release: ${{ steps.version.outputs.release }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Look for an unreleased version
+        id: version
+        run: |
+          TAG="v$(node -p "require('./package.json').version")"
+          FOUND="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$FOUND" ]; then
+            RELEASE=false
+            echo "::notice::$TAG is already released. Bump the version in package.json to publish."
+          else
+            RELEASE=true
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "release=$RELEASE" >> "$GITHUB_OUTPUT"
+
+  publish:
+    needs: check
+    if: needs.check.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Required for npm trusted publishing (OIDC)
     steps:
       - uses: actions/checkout@v6
 
@@ -25,17 +57,25 @@ jobs:
       - name: Install npm and pnpm
         run: npm install -g npm@^11.15.0 pnpm@12.30.1
 
-      - name: Check that the tag matches package.json
-        run: |
-          VERSION="v$(node -p "require('./package.json').version")"
-          if [ "$VERSION" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json ($VERSION)"
-            exit 1
-          fi
-
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec tsc --noEmit
       - run: pnpm build
 
       # Uploads the version for review; a maintainer approves it on npmjs.com.
       - run: npm stage publish
+
+  # Marks the version as released, so later merges do not submit it again.
+  tag:
+    needs: [check, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Create the release tag
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          git tag "$TAG"
+          git push origin "refs/tags/$TAG"

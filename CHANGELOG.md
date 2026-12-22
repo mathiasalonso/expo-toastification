@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [3.2.0] — 2026-12-22
+
 ### ✨ Added
 
 - **`maxToasts` per scope** — `<ToastProvider scope="modal" maxToasts={1}>`
@@ -28,6 +32,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 📝 Documentation
 
 - Updated the GitHub links after the account was renamed to `mathiasalonso`.
+
+### 📦 Infrastructure
+
+- Merging a new version to `main` now submits it to npm and creates its git tag.
 
 ---
 
