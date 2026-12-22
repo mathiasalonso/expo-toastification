@@ -2,7 +2,7 @@
 
 [![npm version](https://img.shields.io/npm/v/expo-toastification.svg)](https://www.npmjs.com/package/expo-toastification)
 [![license](https://img.shields.io/npm/l/expo-toastification.svg)](./LICENSE)
-[![GitHub](https://img.shields.io/badge/GitHub-Hakapichona%2Fexpo--toastification-181717?logo=github)](https://github.com/Hakapichona/expo-toastification)
+[![GitHub](https://img.shields.io/badge/GitHub-mathiasalonso%2Fexpo--toastification-181717?logo=github)](https://github.com/mathiasalonso/expo-toastification)
 
 A simple, elegant and lightweight toast notification library for **Expo** and **React Native**, built with a modern TypeScript API.
 
@@ -562,8 +562,8 @@ npx expo start -c
 ## 🤝 Contributing
 
 PRs, issues and discussions are welcome at
-[github.com/Hakapichona/expo-toastification](https://github.com/Hakapichona/expo-toastification).
+[github.com/mathiasalonso/expo-toastification](https://github.com/mathiasalonso/expo-toastification).
 
 ## 📄 License
 
-MIT © [Hakapichona](https://github.com/Hakapichona)
+MIT © [mathiasalonso](https://github.com/mathiasalonso)
